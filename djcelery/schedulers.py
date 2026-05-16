@@ -79,7 +79,7 @@ class ModelEntry(ScheduleEntry):
     def _disable(self, model):
         model.no_changes = True
         model.enabled = False
-        model.save()
+        model.save(update_fields=['no_changes', 'enabled'])
 
     def is_due(self):
         if not self.model.enabled:
@@ -103,7 +103,7 @@ class ModelEntry(ScheduleEntry):
         for field in self.save_fields:
             setattr(obj, field, getattr(self.model, field))
         obj.last_run_at = make_aware(obj.last_run_at)
-        obj.save()
+        obj.save(update_fields=self.save_fields)
 
     @classmethod
     def to_model_schedule(cls, schedule):
