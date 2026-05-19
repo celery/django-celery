@@ -65,7 +65,7 @@ def transaction_retry(max_retries=1):
 def update_model_with_dict(obj, fields):
     [setattr(obj, attr_name, attr_value)
         for attr_name, attr_value in fields.items()]
-    obj.save()
+    obj.save(update_fields=list(fields.keys()))
     return obj
 
 

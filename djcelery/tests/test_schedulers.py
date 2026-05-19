@@ -2,6 +2,7 @@ from __future__ import absolute_import, unicode_literals
 
 from datetime import datetime, timedelta
 from itertools import count
+from unittest.mock import MagicMock, patch
 
 from celery.five import monotonic
 from celery.schedules import schedule, crontab
@@ -9,6 +10,7 @@ from celery.schedules import schedule, crontab
 from djcelery import schedulers
 from djcelery import celery
 from djcelery.app import app
+from djcelery.managers import update_model_with_dict
 from djcelery.models import PeriodicTask, IntervalSchedule, CrontabSchedule
 from djcelery.models import PeriodicTasks
 from djcelery.tests.utils import unittest
@@ -114,6 +116,21 @@ class test_ModelEntry(unittest.TestCase):
         self.Entry.from_entry(name, **entry)
         schedule2 = PeriodicTask.objects.get(name=name).schedule
         self.assertIsInstance(schedule2, crontab)
+
+    def test_disable_passes_update_fields(self):
+        m = create_model_interval(schedule(timedelta(seconds=10)))
+        e = self.Entry(m)
+        with patch.object(m, 'save') as mock_save:
+            e._disable(m)
+        mock_save.assert_called_once_with(update_fields=['enabled'])
+
+    def test_entry_save_passes_update_fields(self):
+        m = create_model_interval(schedule(timedelta(seconds=10)))
+        e = self.Entry(m)
+        mock_obj = MagicMock()
+        with patch.object(type(m)._default_manager, 'get', return_value=mock_obj):
+            e.save()
+        mock_obj.save.assert_called_once_with(update_fields=['last_run_at', 'total_run_count'])
 
 
 class test_DatabaseScheduler(unittest.TestCase):
@@ -277,6 +294,12 @@ class test_models(unittest.TestCase):
                                                  day_of_month='*/2',
                                                  month_of_year='4,6')),
                          '3 3 tue */2 4,6 (m/h/d/dM/MY)')
+
+    def test_update_model_with_dict_passes_update_fields(self):
+        mock_obj = MagicMock()
+        fields = {'name': 'test', 'enabled': False}
+        update_model_with_dict(mock_obj, fields)
+        mock_obj.save.assert_called_once_with(update_fields=list(fields.keys()))
 
     def test_PeriodicTask_unicode_interval(self):
         p = create_model_interval(schedule(timedelta(seconds=10)))
