@@ -122,7 +122,7 @@ class test_ModelEntry(unittest.TestCase):
         e = self.Entry(m)
         with patch.object(m, 'save') as mock_save:
             e._disable(m)
-        mock_save.assert_called_once_with(update_fields=['no_changes', 'enabled'])
+        mock_save.assert_called_once_with(update_fields=['enabled'])
 
     def test_entry_save_passes_update_fields(self):
         m = create_model_interval(schedule(timedelta(seconds=10)))
@@ -130,7 +130,7 @@ class test_ModelEntry(unittest.TestCase):
         mock_obj = MagicMock()
         with patch.object(type(m)._default_manager, 'get', return_value=mock_obj):
             e.save()
-        mock_obj.save.assert_called_once_with(update_fields=e.save_fields)
+        mock_obj.save.assert_called_once_with(update_fields=['last_run_at', 'total_run_count'])
 
 
 class test_DatabaseScheduler(unittest.TestCase):

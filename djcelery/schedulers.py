@@ -41,7 +41,7 @@ debug, info, error = logger.debug, logger.info, logger.error
 class ModelEntry(ScheduleEntry):
     model_schedules = ((schedules.crontab, CrontabSchedule, 'crontab'),
                        (schedules.schedule, IntervalSchedule, 'interval'))
-    save_fields = ['last_run_at', 'total_run_count', 'no_changes']
+    save_fields = ['last_run_at', 'total_run_count']
 
     def __init__(self, model):
         self.app = current_app._get_current_object()
@@ -79,7 +79,7 @@ class ModelEntry(ScheduleEntry):
     def _disable(self, model):
         model.no_changes = True
         model.enabled = False
-        model.save(update_fields=['no_changes', 'enabled'])
+        model.save(update_fields=['enabled'])
 
     def is_due(self):
         if not self.model.enabled:
